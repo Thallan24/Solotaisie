@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Oracle</title>
+
+<style>
+:root{
+    --bg:#07070c;
+    --gold:#d4af37;
+    --panel:rgba(255,255,255,0.04);
+}
+
+body{
+    margin:0;
+    font-family:Arial;
+    background:radial-gradient(circle at top,#141428,#07070c 70%);
+    color:white;
+    overflow:hidden;
+}
+
+/* HEADER */
+header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:10px 14px;
+    background:var(--panel);
+    backdrop-filter:blur(12px);
+    border-bottom:1px solid rgba(212,175,55,0.25);
+}
+
+h1{
+    font-size:14px;
+    color:#f6e27a;
+    margin:0;
+}
+
+button{
+    background:linear-gradient(135deg,var(--gold),#8a6b1f);
+    border:none;
+    padding:8px 12px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+    margin-left:6px;
+}
+
+/* LAYOUT GLOBAL */
+#container{
+    display:flex;
+    height:calc(100vh - 50px);
+}
+
+/* PAQUET À GAUCHE */
+#left{
+    width:25%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    border-right:1px solid rgba(212,175,55,0.2);
+}
+
+#deck{
+    width:140px;
+    height:200px;
+    background:url("dos.png") center/cover no-repeat;
+    border-radius:12px;
+    border:1px solid rgba(212,175,55,0.35);
+    box-shadow:0 0 25px rgba(212,175,55,0.15);
+    cursor:pointer;
+}
+
+/* CENTRE CARTE */
+#center{
+    width:50%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+}
+
+#drawnCard{
+    width:220px;
+    height:320px;
+    perspective:1000px;
+}
+
+.flip{
+    width:100%;
+    height:100%;
+    transform-style:preserve-3d;
+    transition:transform 0.8s;
+    position:relative;
+}
+
+.face{
+    position:absolute;
+    width:100%;
+    height:100%;
+    border-radius:14px;
+    backface-visibility:hidden;
+    border:1px solid rgba(212,175,55,0.3);
+    box-shadow:0 0 25px rgba(0,0,0,0.7);
+}
+
+.front{
+    background:url("dos.jpg") center/cover;
+}
+
+.back{
+    transform:rotateY(180deg);
+    background-size:cover;
+    background-position:center;
+}
+
+.flipped{
+    transform:rotateY(180deg);
+}
+
+/* DROITE HISTORIQUE */
+#right{
+    width:25%;
+    border-left:1px solid rgba(212,175,55,0.2);
+    padding:10px;
+    overflow-y:auto;
+    display:none;
+    background:rgba(0,0,0,0.2);
+}
+
+.hist-card{
+    width:70px;
+    height:110px;
+    margin:6px;
+    border-radius:8px;
+    background-size:cover;
+    background-position:center;
+    display:inline-block;
+    border:1px solid rgba(212,175,55,0.3);
+}
+
+/* INFO */
+#info{
+    margin-top:10px;
+    font-size:13px;
+    opacity:0.8;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>✶ Oracle Mystique</h1>
+    <div>
+        <button onclick="resetDeck()">Réinitialiser</button>
+        <button onclick="toggleHistory()">Historique</button>
+    </div>
+</header>
+
+<div id="container">
+
+    <!-- GAUCHE : PAQUET -->
+    <div id="left">
+        <div id="deck" onclick="drawCard()"></div>
+        <div id="info"></div>
+    </div>
+
+    <!-- CENTRE : CARTE -->
+    <div id="center">
+        <div id="drawnCard"></div>
+    </div>
+
+    <!-- DROITE : HISTORIQUE -->
+    <div id="right"></div>
+
+</div>
+
+<script>
+
+let deck=[];
+let history=[];
+let historyVisible=false;
+
+function initDeck(){
+    deck=[];
+    for(let i=1;i<=100;i++){
+        if((i>=58 && i<=74) || (i>=95 && i<=100)) continue;
+        deck.push(`contemporain (${i}).jpg`);
+    }
+}
+
+function shuffle(){
+    for(let i=deck.length-1;i>0;i--){
+        let j=Math.floor(Math.random()*(i+1));
+        [deck[i],deck[j]]=[deck[j],deck[i]];
+    }
+}
+
+function drawCard(){
+    if(deck.length===0)return;
+
+    let card=deck.pop();
+    history.push(card);
+
+    showCard(card);
+    updateInfo();
+    updateHistory();
+}
+
+function showCard(card){
+    document.getElementById("drawnCard").innerHTML=`
+        <div class="flip flipped">
+            <div class="face front"></div>
+            <div class="face back" style="background-image:url('${card}')"></div>
+        </div>
+    `;
+}
+
+function updateInfo(){
+    document.getElementById("info").innerText=
+    `Cartes restantes : ${deck.length} • Tirées : ${history.length}`;
+}
+
+function updateHistory(){
+    let r=document.getElementById("right");
+    r.innerHTML="";
+
+    history.forEach(c=>{
+        let d=document.createElement("div");
+        d.className="hist-card";
+        d.style.backgroundImage=`url('${c}')`;
+        d.onclick=()=>showCard(c);
+        r.appendChild(d);
+    });
+}
+
+function toggleHistory(){
+    historyVisible=!historyVisible;
+    document.getElementById("right").style.display=
+        historyVisible?"block":"none";
+}
+
+function resetDeck(){
+    initDeck();
+    shuffle();
+    history=[];
+    document.getElementById("drawnCard").innerHTML="";
+    updateInfo();
+    updateHistory();
+}
+
+/* INIT */
+initDeck();
+shuffle();
+updateInfo();
+
+</script>
+
+</body>
+</html>
